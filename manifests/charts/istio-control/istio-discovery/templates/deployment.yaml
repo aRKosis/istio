@@ -60,7 +60,7 @@ spec:
         app.kubernetes.io/name: "istiod"
         {{- include "istio.labels" . | nindent 8 }}
       annotations:
-        prometheus.io/port: "15014"
+        prometheus.io/port: {{ .Values.monitoringPort | default 15014 | toString }}
         prometheus.io/scrape: "true"
         sidecar.istio.io/inject: "false"
         {{- if .Values.podAnnotations }}
@@ -80,6 +80,9 @@ spec:
           operator: "Exists"
 {{- with .Values.tolerations }}
 {{- toYaml . | nindent 8 }}
+{{- end }}
+{{- with .Values.hostNetwork }}
+      hostNetwork: true
 {{- end }}
 {{- with .Values.topologySpreadConstraints }}
       topologySpreadConstraints:
@@ -105,7 +108,16 @@ spec:
 {{- end }}
           args:
           - "discovery"
-          - --monitoringAddr=:15014
+          - {{ printf "%s:%s" "--monitoringAddr=" ( .Values.monitoringPort | default 15014 | toString ) }}
+{{- if ne ( .Values.debugPort | int ) 8080 }}
+          - {{ printf "%s:%s" "--httpAddr" ( .Values.debugPort | default 8080 | toString ) }}
+{{- end }}
+{{- if ne ( .Values.webhooksPort | int ) 15017 }}
+          - {{ printf "%s:%s" "--httpsAddr" ( .Values.webhooksPort | default 15017 | toString ) }}
+{{- end }}
+{{- if ne ( .Values.webhooksPort | int ) 15017 }}
+          - {{ printf "%s:%s" "--httpsAddr" ( .Values.webhooksPort | default 15017 | toString ) }}
+{{- end }}
 {{- if .Values.global.logging.level }}
           - --log_output_level={{ .Values.global.logging.level }}
 {{- end}}
@@ -125,25 +137,25 @@ spec:
           {{- end }}
 {{- end }}
           ports:
-          - containerPort: 8080
+          - containerPort: {{ .Values.debugPort | default 8080 }}
             protocol: TCP
             name: http-debug
-          - containerPort: 15010
+          - containerPort: {{ .Values.caPort | default 15010 }}
             protocol: TCP
             name: grpc-xds
-          - containerPort: 15012
+          - containerPort: {{ .Values.caSecurePort | default 15012 }}
             protocol: TCP
             name: tls-xds
-          - containerPort: 15017
+          - containerPort: {{ .Values.webhooksPort | default 15017 }}
             protocol: TCP
             name: https-webhooks
-          - containerPort: 15014
+          - containerPort: {{ .Values.monitoringPort | default 15014 }}
             protocol: TCP
             name: http-monitoring
           readinessProbe:
             httpGet:
               path: /ready
-              port: 8080
+              port: {{ .Values.debugPort | default 8080 }}
             initialDelaySeconds: 1
             periodSeconds: 3
             timeoutSeconds: 5

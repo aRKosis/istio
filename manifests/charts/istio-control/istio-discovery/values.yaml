@@ -30,6 +30,9 @@ _internal_defaults_do_not_set:
   cni:
     enabled: false
     provider: default
+  
+  # Ensure istiod pod IP is same as host, useful on a managed cluster (ex. EKS) with custom CNI
+  hostNetwork: false
 
   # Additional container arguments
   extraContainerArgs: []
@@ -222,6 +225,25 @@ _internal_defaults_do_not_set:
 
   experimental:
     stableValidationPolicy: false
+
+
+  # The following ports may need to be manipulated when running with `hostNetwork: true` on dense & IP-constrained systems
+  # This is a non-standard configuration and should not be changed without thorough user validation
+
+  # Configure the default port for the Debug Interface
+  debugPort: 8080
+
+  # Configure the default port for gRPC CA discovery
+  caPort: 15010
+
+  # Configure the default port for gRPC CA discovery (Secure)
+  caSecurePort: 15012
+
+  # Configure the default port for Prometheus monitoring endpoint
+  monitoringPort: 15014
+
+  # Configure the default port for webhooks
+  webhooksPort: 15017
 
   global:
     # Used to locate istiod.
